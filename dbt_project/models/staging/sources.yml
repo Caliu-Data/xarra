@@ -2,9 +2,8 @@ version: 2
 
 sources:
   - name: sap_b1
-    description: SAP Business One source tables
-    database: sap_b1_raw
-    schema: public
+    description: SAP Business One source tables (DuckDB)
+    schema: main
     tables:
       - name: OCRD
         description: Business Partners (Customers and Vendors)
@@ -21,11 +20,3 @@ sources:
       - name: OITM
         description: Item Master Data (Products)
         identifier: OITM
-
-      - name: ORDR
-        description: Sales Order Headers
-        identifier: ORDR
-
-      - name: RDR1
-        description: Sales Order Line Items
-        identifier: RDR1

@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  xarra:
+    build: .
+    image: xarra:latest
+    container_name: xarra
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+    volumes:
+      # Mount data directory for persistent storage
+      - ./data:/app/data
+      # Mount ontology directory for generated files
+      - ./ontology:/app/ontology
+      # Mount .env file if it exists
+      - ./.env:/app/.env:ro
+    stdin_open: true
+    tty: true
+    command: /bin/bash
+    networks:
+      - xarra-network
+
+  # Optional: Jupyter notebook for exploration
+  jupyter:
+    build: .
+    image: xarra:latest
+    container_name: xarra-jupyter
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+    volumes:
+      - ./data:/app/data
+      - ./ontology:/app/ontology
+      - ./notebooks:/app/notebooks
+      - ./.env:/app/.env:ro
+    ports:
+      - "8888:8888"
+    command: >
+      bash -c "uv pip install --system jupyter &&
+               jupyter notebook --ip=0.0.0.0 --port=8888 --no-browser --allow-root --NotebookApp.token='' --NotebookApp.password=''"
+    networks:
+      - xarra-network
+    profiles:
+      - jupyter
+
+networks:
+  xarra-network:
+    driver: bridge
+
+volumes:
+  data:
+  ontology:
