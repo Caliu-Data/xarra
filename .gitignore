@@ -73,6 +73,9 @@ logs/
 # Database
 *.db
 *.sqlite
+*.duckdb
+*.duckdb.wal
+data/
 
 # Temporary files
 tmp/
