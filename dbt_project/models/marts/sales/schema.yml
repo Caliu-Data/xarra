@@ -1,0 +1,227 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: "Dimension table for SAP B1 customers"
+    config:
+      contract:
+        enforced: true
+    meta:
+      sap_source_tables: ["OCRD"]
+      business_entity: "Customer"
+      domain: "Sales"
+      owner: "Sales Team"
+
+    columns:
+      - name: customer_code
+        data_type: varchar(15)
+        description: "Unique customer identifier from SAP B1"
+        constraints:
+          - type: not_null
+          - type: primary_key
+        meta:
+          businessTerm: "Customer ID"
+          sap_field: "CardCode"
+
+      - name: customer_name
+        data_type: varchar(100)
+        description: "Customer business name"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Customer Name"
+          sap_field: "CardName"
+
+      - name: card_type
+        data_type: varchar(1)
+        description: "Business partner type (C=Customer, S=Supplier, L=Lead)"
+        meta:
+          businessTerm: "Partner Type"
+          sap_field: "CardType"
+
+      - name: customer_group
+        data_type: integer
+        description: "Customer group/segment code"
+        meta:
+          businessTerm: "Customer Group"
+          sap_field: "GroupCode"
+
+      - name: currency_code
+        data_type: varchar(3)
+        description: "Default currency for customer (ISO 4217)"
+        meta:
+          businessTerm: "Default Currency"
+          sap_field: "Currency"
+
+      - name: country
+        data_type: varchar(3)
+        description: "Customer country code (ISO 3166-1 alpha-2)"
+        meta:
+          businessTerm: "Country"
+          sap_field: "Country"
+
+      - name: city
+        data_type: varchar(100)
+        description: "Customer city"
+        meta:
+          businessTerm: "City"
+          sap_field: "MailCity"
+
+      - name: postal_code
+        data_type: varchar(20)
+        description: "Customer postal/ZIP code"
+        meta:
+          businessTerm: "Postal Code"
+          sap_field: "MailZipCode"
+
+      - name: phone
+        data_type: varchar(20)
+        description: "Customer phone number"
+        meta:
+          businessTerm: "Phone"
+          sap_field: "Phone1"
+          pii: true
+
+      - name: email
+        data_type: varchar(100)
+        description: "Customer email address"
+        meta:
+          businessTerm: "Email"
+          sap_field: "EmailAddress"
+          pii: true
+
+      - name: company_type
+        data_type: varchar(1)
+        description: "Company or private individual (C=Company, P=Private)"
+        meta:
+          businessTerm: "Company Type"
+          sap_field: "CmpPrivate"
+
+      - name: is_active
+        data_type: varchar(1)
+        description: "Active status flag (Y/N)"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Is Active"
+          sap_field: "ValidFor"
+          business_rule: "Only active customers (Y) are included"
+
+      - name: created_at
+        data_type: timestamp
+        description: "Record creation timestamp"
+        meta:
+          businessTerm: "Created Date"
+          sap_field: "CreateDate"
+
+      - name: updated_at
+        data_type: timestamp
+        description: "Record last update timestamp"
+        meta:
+          businessTerm: "Updated Date"
+          sap_field: "UpdateDate"
+
+      - name: customer_segment
+        data_type: varchar(20)
+        description: "Derived customer segment (Enterprise, SMB, Other)"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Customer Segment"
+          business_rule: "Enterprise: groups 100-102, SMB: groups 200-201, Other: all others"
+
+  - name: dim_products
+    description: "Dimension table for SAP B1 products"
+    config:
+      contract:
+        enforced: true
+    meta:
+      sap_source_tables: ["OITM"]
+      business_entity: "Product"
+      domain: "Sales"
+      owner: "Product Team"
+
+    columns:
+      - name: product_code
+        data_type: varchar(20)
+        description: "Unique product identifier from SAP B1"
+        constraints:
+          - type: not_null
+          - type: primary_key
+        meta:
+          businessTerm: "Product ID"
+          sap_field: "ItemCode"
+
+      - name: product_name
+        data_type: varchar(100)
+        description: "Product name"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Product Name"
+          sap_field: "ItemName"
+
+      - name: foreign_name
+        data_type: varchar(100)
+        description: "Product foreign language name"
+        meta:
+          businessTerm: "Foreign Name"
+          sap_field: "FrgnName"
+
+      - name: product_group
+        data_type: integer
+        description: "Product group/category code"
+        meta:
+          businessTerm: "Product Group"
+          sap_field: "ItmsGrpCod"
+
+      - name: is_purchased
+        data_type: varchar(1)
+        description: "Purchase item flag (Y/N)"
+        meta:
+          businessTerm: "Is Purchased"
+          sap_field: "PrchseItem"
+
+      - name: is_sold
+        data_type: varchar(1)
+        description: "Sales item flag (Y/N)"
+        meta:
+          businessTerm: "Is Sold"
+          sap_field: "SellItem"
+
+      - name: is_inventory
+        data_type: varchar(1)
+        description: "Inventory item flag (Y/N)"
+        meta:
+          businessTerm: "Is Inventory"
+          sap_field: "InvntItem"
+
+      - name: on_hand_quantity
+        data_type: decimal(19,6)
+        description: "Current on-hand inventory quantity"
+        meta:
+          businessTerm: "On Hand Quantity"
+          sap_field: "OnHand"
+
+      - name: is_active
+        data_type: varchar(1)
+        description: "Active status flag (Y/N)"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Is Active"
+          sap_field: "validFor"
+
+      - name: created_at
+        data_type: timestamp
+        description: "Record creation timestamp"
+        meta:
+          businessTerm: "Created Date"
+          sap_field: "CreateDate"
+
+      - name: updated_at
+        data_type: timestamp
+        description: "Record last update timestamp"
+        meta:
+          businessTerm: "Updated Date"
+          sap_field: "UpdateDate"

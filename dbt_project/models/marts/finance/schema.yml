@@ -1,0 +1,395 @@
+version: 2
+
+models:
+  - name: fct_invoices
+    description: "Fact table for SAP B1 sales invoices with customer enrichment"
+    config:
+      contract:
+        enforced: true
+    meta:
+      sap_source_tables: ["OINV", "OCRD"]
+      business_entity: "Invoice"
+      domain: "Finance"
+      owner: "Finance Team"
+      contact_name: "Finance Data Team"
+      contact_email: "finance-data@company.com"
+
+    columns:
+      - name: invoice_id
+        data_type: integer
+        description: "Unique invoice identifier from SAP B1"
+        constraints:
+          - type: not_null
+          - type: primary_key
+        meta:
+          businessTerm: "Invoice ID"
+          sap_field: "DocEntry"
+
+      - name: invoice_number
+        data_type: integer
+        description: "User-facing invoice number"
+        constraints:
+          - type: not_null
+          - type: unique
+        meta:
+          businessTerm: "Invoice Number"
+          sap_field: "DocNum"
+
+      - name: customer_code
+        data_type: varchar(15)
+        description: "SAP B1 customer code"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Customer ID"
+          sap_field: "CardCode"
+
+      - name: customer_name
+        data_type: varchar(100)
+        description: "Customer business name"
+        meta:
+          businessTerm: "Customer Name"
+          sap_field: "CardName"
+
+      - name: country
+        data_type: varchar(3)
+        description: "Customer country code (ISO 3166-1 alpha-2)"
+        meta:
+          businessTerm: "Country"
+          sap_field: "Country"
+
+      - name: customer_group
+        data_type: integer
+        description: "Customer group/segment code"
+        meta:
+          businessTerm: "Customer Segment"
+          sap_field: "GroupCode"
+
+      - name: invoice_date
+        data_type: date
+        description: "Invoice posting date"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Invoice Date"
+          sap_field: "DocDate"
+
+      - name: due_date
+        data_type: date
+        description: "Payment due date"
+        meta:
+          businessTerm: "Due Date"
+          sap_field: "DocDueDate"
+
+      - name: tax_date
+        data_type: date
+        description: "Tax document date"
+        meta:
+          businessTerm: "Tax Date"
+          sap_field: "TaxDate"
+
+      - name: invoice_total
+        data_type: decimal(19,6)
+        description: "Total invoice amount in original currency"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Invoice Amount"
+          sap_field: "DocTotal"
+
+      - name: invoice_total_base_currency
+        data_type: decimal(19,6)
+        description: "Total invoice amount converted to EUR (base currency)"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Invoice Amount (EUR)"
+          sap_field: "DocTotal"
+          currency: "EUR"
+          business_rule: "Converted using exchange rate at invoice date"
+
+      - name: currency_code
+        data_type: varchar(3)
+        description: "Transaction currency code (ISO 4217)"
+        meta:
+          businessTerm: "Currency"
+          sap_field: "DocCur"
+
+      - name: exchange_rate
+        data_type: decimal(19,6)
+        description: "Exchange rate to base currency"
+        meta:
+          businessTerm: "Exchange Rate"
+          sap_field: "DocRate"
+
+      - name: status
+        data_type: varchar(1)
+        description: "Invoice status (O=Open, C=Closed)"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Status"
+          sap_field: "DocStatus"
+
+      - name: is_cancelled
+        data_type: varchar(1)
+        description: "Cancellation flag (Y/N)"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Is Cancelled"
+          sap_field: "Cancelled"
+
+      - name: created_at
+        data_type: timestamp
+        description: "Record creation timestamp"
+        meta:
+          businessTerm: "Created Date"
+          sap_field: "CreateDate"
+
+      - name: updated_at
+        data_type: timestamp
+        description: "Record last update timestamp"
+        meta:
+          businessTerm: "Updated Date"
+          sap_field: "UpdateDate"
+
+      - name: invoice_year
+        data_type: integer
+        description: "Year extracted from invoice date"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Invoice Year"
+
+      - name: invoice_quarter
+        data_type: integer
+        description: "Quarter (1-4) extracted from invoice date"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Invoice Quarter"
+
+      - name: invoice_month
+        data_type: integer
+        description: "Month (1-12) extracted from invoice date"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Invoice Month"
+
+      - name: invoice_month_start
+        data_type: date
+        description: "First day of invoice month"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Invoice Month Start"
+
+      - name: revenue_amount
+        data_type: decimal(19,6)
+        description: "Revenue amount in base currency (EUR), excluding cancelled invoices"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Revenue"
+          currency: "EUR"
+          business_rule: "Excludes cancelled invoices (is_cancelled = 'Y'). Set to 0 for cancelled invoices."
+
+  - name: fct_invoice_lines
+    description: "Fact table for SAP B1 invoice line items with product details"
+    config:
+      contract:
+        enforced: true
+    meta:
+      sap_source_tables: ["INV1", "OINV", "OITM"]
+      business_entity: "Invoice Line"
+      domain: "Finance"
+      owner: "Finance Team"
+
+    columns:
+      - name: invoice_id
+        data_type: integer
+        description: "Invoice identifier"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Invoice ID"
+          sap_field: "DocEntry"
+
+      - name: line_number
+        data_type: integer
+        description: "Line item number within invoice"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Line Number"
+          sap_field: "LineNum"
+
+      - name: invoice_number
+        data_type: integer
+        description: "User-facing invoice number"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Invoice Number"
+          sap_field: "DocNum"
+
+      - name: customer_code
+        data_type: varchar(15)
+        description: "SAP B1 customer code"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Customer ID"
+          sap_field: "CardCode"
+
+      - name: customer_name
+        data_type: varchar(100)
+        description: "Customer business name"
+        meta:
+          businessTerm: "Customer Name"
+          sap_field: "CardName"
+
+      - name: invoice_date
+        data_type: date
+        description: "Invoice posting date"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Invoice Date"
+          sap_field: "DocDate"
+
+      - name: product_code
+        data_type: varchar(20)
+        description: "SAP B1 product code"
+        meta:
+          businessTerm: "Product ID"
+          sap_field: "ItemCode"
+
+      - name: product_name
+        data_type: varchar(100)
+        description: "Product name from master data"
+        meta:
+          businessTerm: "Product Name"
+          sap_field: "ItemName"
+
+      - name: product_group
+        data_type: integer
+        description: "Product group/category code"
+        meta:
+          businessTerm: "Product Group"
+          sap_field: "ItmsGrpCod"
+
+      - name: product_description
+        data_type: varchar(200)
+        description: "Product description on invoice line"
+        meta:
+          businessTerm: "Line Description"
+          sap_field: "Dscription"
+
+      - name: quantity
+        data_type: decimal(19,6)
+        description: "Quantity sold"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Quantity"
+          sap_field: "Quantity"
+
+      - name: unit_price
+        data_type: decimal(19,6)
+        description: "Unit price in transaction currency"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Unit Price"
+          sap_field: "Price"
+
+      - name: line_total
+        data_type: decimal(19,6)
+        description: "Line total in original currency"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Line Amount"
+          sap_field: "LineTotal"
+
+      - name: line_total_base_currency
+        data_type: decimal(19,6)
+        description: "Line total converted to EUR (base currency)"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Line Amount (EUR)"
+          currency: "EUR"
+          business_rule: "Converted using exchange rate at invoice date"
+
+      - name: currency_code
+        data_type: varchar(3)
+        description: "Transaction currency code (ISO 4217)"
+        meta:
+          businessTerm: "Currency"
+          sap_field: "Currency"
+
+      - name: exchange_rate
+        data_type: decimal(19,6)
+        description: "Exchange rate to base currency"
+        meta:
+          businessTerm: "Exchange Rate"
+          sap_field: "Rate"
+
+      - name: tax_code
+        data_type: varchar(10)
+        description: "Tax code applied to line"
+        meta:
+          businessTerm: "Tax Code"
+          sap_field: "TaxCode"
+
+      - name: tax_amount
+        data_type: decimal(19,6)
+        description: "Tax amount for line"
+        meta:
+          businessTerm: "Tax Amount"
+          sap_field: "VatSum"
+
+      - name: warehouse_code
+        data_type: varchar(10)
+        description: "Warehouse/location code"
+        meta:
+          businessTerm: "Warehouse"
+          sap_field: "WhsCode"
+
+      - name: invoice_year
+        data_type: integer
+        description: "Year extracted from invoice date"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Invoice Year"
+
+      - name: invoice_quarter
+        data_type: integer
+        description: "Quarter (1-4) extracted from invoice date"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Invoice Quarter"
+
+      - name: invoice_month
+        data_type: integer
+        description: "Month (1-12) extracted from invoice date"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Invoice Month"
+
+      - name: revenue_amount
+        data_type: decimal(19,6)
+        description: "Revenue amount in base currency (EUR), excluding cancelled invoices"
+        constraints:
+          - type: not_null
+        meta:
+          businessTerm: "Revenue"
+          currency: "EUR"
+          business_rule: "Excludes cancelled invoices. Set to 0 for cancelled invoices."

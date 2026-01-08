@@ -1,0 +1,58 @@
+name: Generate Ontology
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'dbt_project/models/**'
+      - 'src/dbt_to_datacontract.py'
+      - 'src/generate_rdf.py'
+  workflow_dispatch:
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: "3.11"
+
+    - name: Install dependencies
+      run: |
+        pip install -r requirements.txt
+
+    - name: Install dbt
+      run: |
+        pip install dbt-core dbt-databricks
+
+    - name: Compile dbt models
+      run: |
+        cd dbt_project
+        dbt deps || true
+        dbt compile --profiles-dir . --target prod || echo "dbt compile skipped (requires warehouse connection)"
+
+    - name: Generate Data Contracts
+      run: |
+        python src/dbt_to_datacontract.py || echo "Skipped: no manifest found"
+
+    - name: Generate RDF Ontology
+      run: |
+        python src/generate_rdf.py || echo "Skipped: no contracts found"
+
+    - name: Commit generated files
+      run: |
+        git config --local user.email "github-actions[bot]@users.noreply.github.com"
+        git config --local user.name "github-actions[bot]"
+        git add ontology/
+        git diff --staged --quiet || git commit -m "Auto-generate ontology from dbt contracts"
+      continue-on-error: true
+
+    - name: Push changes
+      if: success()
+      uses: ad-m/github-push-action@master
+      with:
+        github_token: ${{ secrets.GITHUB_TOKEN }}
+        branch: ${{ github.ref }}

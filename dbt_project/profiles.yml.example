@@ -1,0 +1,34 @@
+sap_b1:
+  outputs:
+    dev:
+      type: databricks
+      host: "{{ env_var('DATABRICKS_HOST') }}"
+      http_path: /sql/1.0/warehouses/your_warehouse_id
+      token: "{{ env_var('DATABRICKS_TOKEN') }}"
+      schema: sap_b1_dev
+      threads: 4
+
+    prod:
+      type: databricks
+      host: "{{ env_var('DATABRICKS_HOST') }}"
+      http_path: /sql/1.0/warehouses/your_warehouse_id
+      token: "{{ env_var('DATABRICKS_TOKEN') }}"
+      schema: sap_b1_prod
+      threads: 8
+
+  target: dev
+
+# Alternative: Snowflake
+# sap_b1:
+#   outputs:
+#     dev:
+#       type: snowflake
+#       account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+#       user: "{{ env_var('SNOWFLAKE_USER') }}"
+#       password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+#       role: TRANSFORMER
+#       database: SAP_B1
+#       warehouse: COMPUTE_WH
+#       schema: DEV
+#       threads: 4
+#   target: dev
